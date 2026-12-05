@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Recommendations | Netflix DBMS{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="mb-0">Personalized Recommendations</h3>
+    <p class="text-secondary small mb-0">
+      Queried from <code>v_genre_recommendations</code> &mdash; unseen, well-rated, age-appropriate shows for
+      <strong class="text-light">{{ session.get('username') }}</strong>
+      {% if session.get('age_years') is not none %}(Age {{ session.get('age_years') }}){% endif %}
+    </p>
+  </div>
+  <form method="post" action="{{ url_for('refresh_recommendations') }}">
+    <button type="submit" class="btn btn-nf btn-sm">
+      Refresh Recommendations (<code>refresh_user_recommendations()</code>)
+    </button>
+  </form>
+</div>
+
+<!-- Genre Filter Pills -->
+<div class="mb-4 d-flex flex-wrap gap-2">
+  <a href="{{ url_for('recommendations') }}" class="btn btn-sm {{ 'btn-light' if not selected_genre else 'btn-outline-secondary' }}">
+    All Genres
+  </a>
+  {% for g in available_genres %}
+  <a href="{{ url_for('recommendations', genre=g) }}" class="btn btn-sm {{ 'btn-light' if selected_genre == g else 'btn-outline-secondary' }}">
+    {{ g }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  {% for r in recommendations %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card card-nf p-3 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+          <span class="badge {{ 'bg-danger' if r.type == 'Movie' else 'bg-info text-dark' }}">{{ r.type }}</span>
+          <span class="badge bg-secondary">{{ r.rating_code or 'NR' }}{% if r.min_age is not none %} ({{ r.min_age }}+){% endif %}</span>
+        </div>
+        <span class="badge bg-success fs-6">Score: {{ r.score }}</span>
+      </div>
+      <h5 class="mb-1">{{ r.title }}</h5>
+      <div class="text-secondary small mb-2">
+        {{ r.release_year }} &middot; <strong>Genres:</strong> {{ r.genres }}
+        {% if r.genre_rec_rank %}
+          &middot; <span class="text-warning">Genre Rank #{{ r.genre_rec_rank }}</span>
+        {% endif %}
+      </div>
+      <p class="small text-light-emphasis mb-2 flex-grow-1">{{ r.reason }}</p>
+      <div class="d-flex justify-content-between align-items-center border-top border-secondary pt-2 small text-secondary">
+        <span><code>{{ r.show_id }}</code></span>
+        <a href="{{ url_for('shows', q=r.show_id) }}" class="btn btn-outline-light btn-sm py-0 px-2">View &amp; Rate</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="card card-nf p-4 text-center text-secondary">
+      No recommendations found yet. Click <strong>Refresh Recommendations</strong> above to generate them!
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

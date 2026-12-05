@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Shows &amp; Ratings | Netflix DBMS{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="mb-0">Shows Catalog &amp; User Ratings</h3>
+    <p class="text-secondary small mb-0">
+      Backed by <code>v_show_catalog</code>, <code>shows</code>, and <code>user_ratings</code> ({{ total_count }} matching titles)
+    </p>
+  </div>
+  {% if session.get('role') == 'admin' %}
+  <button class="btn btn-nf btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#addShowCollapse">
+    + Add New Show
+  </button>
+  {% endif %}
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="collapse mb-4" id="addShowCollapse">
+  <div class="card card-nf p-3">
+    <h5 class="mb-2">Create Show (Admin)</h5>
+    <p class="text-secondary small mb-3">
+      Constraint check tip: Movies require <code>Duration (mins)</code> with empty <code>Seasons</code>;
+      TV Shows require <code>Seasons</code> with empty <code>Duration (mins)</code> (<code>chk_shows_type_consistency</code>).
+      <code>Release Year</code> must be &le; current year + 1.
+    </p>
+    <form method="post" action="{{ url_for('create_show') }}" class="row g-2">
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Show ID (max 10)</label>
+        <input type="text" name="show_id" maxlength="10" required class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="e.g. s9001">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Type</label>
+        <select name="type" class="form-select form-select-sm bg-dark text-light border-secondary" required>
+          <option value="Movie">Movie</option>
+          <option value="TV Show">TV Show</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary">Title</label>
+        <input type="text" name="title" required class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Show title">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Release Year</label>
+        <input type="number" name="release_year" class="form-control form-control-sm bg-dark text-light border-secondary" value="2024">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Maturity Rating</label>
+        <select name="rating_code" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">-- Unset --</option>
+          {% for m in maturity_options %}
+          <option value="{{ m.rating_code }}">{{ m.rating_code }}{% if m.min_age is not none %} ({{ m.min_age }}+){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Duration (mins)</label>
+        <input type="number" name="duration_minutes" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Movies only">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Seasons</label>
+        <input type="number" name="seasons" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="TV Shows only">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Primary Genre</label>
+        <select name="genre_id" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">-- Optional --</option>
+          {% for g in genre_options %}
+          <option value="{{ g.genre_id }}">{{ g.genre_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Date Added</label>
+        <input type="date" name="date_added" class="form-control form-control-sm bg-dark text-light border-secondary">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Description</label>
+        <input type="text" name="description" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Short synopsis">
+      </div>
+      <div class="col-12 mt-2">
+        <button type="submit" class="btn btn-nf btn-sm">Save New Show</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Search & Filters -->
+<form method="get" action="{{ url_for('shows') }}" class="card card-nf p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Search Title / Director / ID</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="e.g. Inception, Rajiv...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Type</label>
+      <select name="type" class="form-select form-select-sm bg-dark text-light border-secondary">
+        <option value="">All Types</option>
+        <option value="Movie" {% if filters.type == 'Movie' %}selected{% endif %}>Movie</option>
+        <option value="TV Show" {% if filters.type == 'TV Show' %}selected{% endif %}>TV Show</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Maturity Rating</label>
+      <select name="rating" class="form-select form-select-sm bg-dark text-light border-secondary">
+        <option value="">All Ratings</option>
+        {% for m in maturity_options %}
+        <option value="{{ m.rating_code }}" {% if filters.rating == m.rating_code %}selected{% endif %}>
+          {{ m.rating_code }}{% if m.min_age is not none %} ({{ m.min_age }}+){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Genre</label>
+      <select name="genre" class="form-select form-select-sm bg-dark text-light border-secondary">
+        <option value="">All Genres</option>
+        {% for g in genre_options %}
+        <option value="{{ g.genre_name }}" {% if filters.genre == g.genre_name %}selected{% endif %}>{{ g.genre_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2 align-items-center">
+      <div class="form-check me-2">
+        <input class="form-check-input" type="checkbox" name="mine" value="1" id="mineCheck" {% if filters.mine %}checked{% endif %}>
+        <label class="form-check-label small" for="mineCheck">My Ratings</label>
+      </div>
+      <button type="submit" class="btn btn-nf btn-sm">Filter</button>
+      <a href="{{ url_for('shows') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </div>
+</form>
+
+<!-- Shows Grid -->
+<div class="row g-3">
+  {% for s in shows %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card card-nf h-100 d-flex flex-column p-3">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div>
+          <span class="badge {{ 'bg-danger' if s.type == 'Movie' else 'bg-info text-dark' }} me-1">{{ s.type }}</span>
+          <span class="badge bg-secondary">{{ s.rating_code or 'NR' }}{% if s.min_age is not none %} ({{ s.min_age }}+){% endif %}</span>
+          <span class="text-secondary small ms-1"><code>{{ s.show_id }}</code></span>
+        </div>
+        <div class="text-end small">
+          {% if s.avg_rating %}
+            <span class="text-warning fw-bold">{{ s.avg_rating }} ★</span>
+            <span class="text-secondary">({{ s.total_ratings }})</span>
+          {% else %}
+            <span class="text-secondary">Unrated</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <h5 class="mt-1 mb-1">{{ s.title }}</h5>
+      <div class="text-secondary small mb-2">
+        {{ s.release_year }}
+        &middot;
+        {% if s.duration_minutes %}{{ s.duration_minutes }} mins{% elif s.seasons %}{{ s.seasons }} season(s){% else %}Duration N/A{% endif %}
+        &middot;
+        {{ s.genres }}
+      </div>
+
+      <p class="small text-light-emphasis mb-2 flex-grow-1">
+        {{ (s.description or 'No description available.')[:150] }}{% if s.description and s.description|length > 150 %}...{% endif %}
+      </p>
+
+      <div class="small text-secondary mb-2">
+        <strong>Director:</strong> {{ s.directors }} &middot; <strong>Country:</strong> {{ s.countries }}
+      </div>
+
+      <!-- Rating Form -->
+      <form method="post" action="{{ url_for('upsert_rating', show_id=s.show_id) }}" class="border-top border-secondary pt-2 mt-1">
+        <div class="row g-1 align-items-center">
+          <div class="col-4">
+            <select name="rating" class="form-select form-select-sm bg-dark text-light border-secondary" required>
+              <option value="">Rate...</option>
+              {% for star in [5, 4, 3, 2, 1] %}
+              <option value="{{ star }}" {% if s.my_rating == star %}selected{% endif %}>{{ star }} ★</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-5">
+            <input type="text" name="review" value="{{ s.my_review or '' }}" class="form-control form-control-sm bg-dark text-light border-secondary" placeholder="Review (optional)">
+          </div>
+          <div class="col-3 d-grid">
+            <button type="submit" class="btn btn-outline-warning btn-sm">{{ 'Update' if s.my_rating else 'Rate' }}</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
+        {% if s.my_rating %}
+        <form method="post" action="{{ url_for('delete_rating', show_id=s.show_id) }}">
+          <button type="submit" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none">Remove my rating</button>
+        </form>
+        {% else %}
+        <span></span>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#editModal-{{ loop.index }}">Edit</button>
+          <form method="post" action="{{ url_for('delete_show', show_id=s.show_id) }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" data-confirm="Delete {{ s.title }} ({{ s.show_id }})?" onclick="return confirm(this.dataset.confirm)">Delete</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if session.get('role') == 'admin' %}
+  <!-- Edit Modal -->
+  <div class="modal fade" id="editModal-{{ loop.index }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content card-nf">
+        <form method="post" action="{{ url_for('update_show', show_id=s.show_id) }}">
+          <div class="modal-header border-secondary">
+            <h5 class="modal-title">Edit Show: {{ s.title }} (<code>{{ s.show_id }}</code>)</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body row g-3">
+            <div class="col-md-4">
+              <label class="form-label small text-secondary">Type</label>
+              <select name="type" class="form-select bg-dark text-light border-secondary">
+                <option value="Movie" {% if s.type == 'Movie' %}selected{% endif %}>Movie</option>
+                <option value="TV Show" {% if s.type == 'TV Show' %}selected{% endif %}>TV Show</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label small text-secondary">Title</label>
+              <input type="text" name="title" value="{{ s.title }}" required class="form-control bg-dark text-light border-secondary">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small text-secondary">Release Year</label>
+              <input type="number" name="release_year" value="{{ s.release_year or '' }}" class="form-control bg-dark text-light border-secondary">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small text-secondary">Maturity Rating</label>
+              <select name="rating_code" class="form-select bg-dark text-light border-secondary">
+                <option value="">-- Unset --</option>
+                {% for m in maturity_options %}
+                <option value="{{ m.rating_code }}" {% if s.rating_code == m.rating_code %}selected{% endif %}>
+                  {{ m.rating_code }}{% if m.min_age is not none %} ({{ m.min_age }}+){% endif %}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-secondary">Duration</label>
+              <input type="number" name="duration_minutes" value="{{ s.duration_minutes or '' }}" class="form-control bg-dark text-light border-secondary">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small text-secondary">Seasons</label>
+              <input type="number" name="seasons" value="{{ s.seasons or '' }}" class="form-control bg-dark text-light border-secondary">
+            </div>
+            <div class="col-12">
+              <label class="form-label small text-secondary">Description</label>
+              <textarea name="description" rows="3" class="form-control bg-dark text-light border-secondary">{{ s.description or '' }}</textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-nf btn-sm">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="col-12">
+    <div class="card card-nf p-4 text-center text-secondary">No shows matched your filter criteria.</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="mt-4 d-flex justify-content-between align-items-center">
+  <span class="small text-secondary">Page {{ page }} of {{ total_pages }}</span>
+  <div class="btn-group">
+    {% if page > 1 %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('shows', q=filters.q, type=filters.type, rating=filters.rating, genre=filters.genre, mine='1' if filters.mine else '', page=page-1) }}">Previous</a>
+    {% endif %}
+    {% if page < total_pages %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('shows', q=filters.q, type=filters.type, rating=filters.rating, genre=filters.genre, mine='1' if filters.mine else '', page=page+1) }}">Next</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endblock %}

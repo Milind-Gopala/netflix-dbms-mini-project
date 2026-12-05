@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Netflix DBMS{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="mb-0">Catalog &amp; Analytics Dashboard</h3>
+    <p class="text-secondary small mb-0">
+      Welcome, <strong class="text-light">{{ session.get('username') }}</strong>
+      ({{ session.get('country_name') }}{% if session.get('age_years') is not none %}, Age {{ session.get('age_years') }}{% endif %})
+    </p>
+  </div>
+  <div class="d-flex gap-2 mt-2 mt-md-0">
+    <a href="{{ url_for('shows') }}" class="btn btn-nf btn-sm">Browse &amp; Rate Shows</a>
+    <a href="{{ url_for('recommendations') }}" class="btn btn-outline-light btn-sm">My Recommendations</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">Total Shows</div>
+      <div class="fs-3 fw-bold">{{ stats.total_shows }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">Movies</div>
+      <div class="fs-3 fw-bold text-danger">{{ stats.total_movies }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">TV Shows</div>
+      <div class="fs-3 fw-bold text-info">{{ stats.total_tv_shows }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">Seeded Users</div>
+      <div class="fs-3 fw-bold">{{ stats.total_users }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">Total Ratings</div>
+      <div class="fs-3 fw-bold text-warning">{{ stats.total_ratings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card card-nf p-3 h-100">
+      <div class="text-secondary small">My Recs / Ratings</div>
+      <div class="fs-3 fw-bold text-success">{{ stats.my_recs }} / {{ stats.my_ratings }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card card-nf h-100">
+      <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Top-Rated Shows (<code>v_top_rated_shows</code>)</span>
+        <span class="badge bg-dark border border-secondary">Materialized Summary</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-nf table-striped table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Year</th>
+              <th>Maturity</th>
+              <th class="text-end">Avg Rating</th>
+              <th class="text-end">Votes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in top_shows %}
+            <tr>
+              <td class="fw-semibold">{{ row.title }}</td>
+              <td><span class="badge {{ 'bg-danger' if row.type == 'Movie' else 'bg-info text-dark' }}">{{ row.type }}</span></td>
+              <td>{{ row.release_year }}</td>
+              <td>
+                <span class="badge bg-secondary">{{ row.rating_code or 'NR' }}</span>
+                {% if row.min_age is not none %}<span class="text-secondary">({{ row.min_age }}+)</span>{% endif %}
+              </td>
+              <td class="text-end text-warning fw-bold">{{ row.avg_rating }} ★</td>
+              <td class="text-end">{{ row.total_ratings }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-secondary py-3">No rated shows yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-nf h-100">
+      <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Genre Breakdown (<code>v_content_genre_analytics</code>)</span>
+        <span class="badge bg-dark border border-secondary">Read-Only View</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-nf table-striped table-hover align-middle mb-0 small">
+          <thead>
+            <tr>
+              <th>Genre</th>
+              <th class="text-end">Titles</th>
+              <th class="text-end">Share</th>
+              <th class="text-end">Avg ★</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in genre_stats %}
+            <tr>
+              <td class="fw-semibold">{{ g.genre_name }}</td>
+              <td class="text-end">{{ g.total_titles }}</td>
+              <td class="text-end text-secondary">{{ g.catalog_coverage_pct }}%</td>
+              <td class="text-end text-warning">{{ g.avg_user_rating or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-secondary py-3">No genre analytics available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

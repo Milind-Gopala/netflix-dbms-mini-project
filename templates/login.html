@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Sign In | Netflix DBMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+  <div class="col-md-5 col-lg-4">
+    <div class="card card-nf shadow-lg p-4">
+      <div class="text-center mb-4">
+        <h2 class="brand-nf mb-1">NETFLIX DBMS</h2>
+        <p class="text-secondary small mb-0">Supabase PostgreSQL 15+ Mini Project</p>
+      </div>
+
+      <form method="post" action="{{ url_for('login') }}">
+        <div class="mb-3">
+          <label for="username" class="form-label small text-secondary">Username</label>
+          <input type="text" class="form-control bg-dark text-light border-secondary" id="username" name="username" required autofocus placeholder="admin or kid_demo">
+        </div>
+        <div class="mb-4">
+          <label for="password" class="form-label small text-secondary">Password</label>
+          <input type="password" class="form-control bg-dark text-light border-secondary" id="password" name="password" required placeholder="Enter password">
+        </div>
+        <button type="submit" class="btn btn-nf w-100 py-2">Sign In</button>
+      </form>
+
+      <hr class="border-secondary my-4">
+
+      <div class="small text-secondary">
+        <div class="fw-semibold text-light mb-2">Seeded Demo Accounts (click to fill):</div>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillCreds('admin', 'Admin@123')">
+            <span class="badge bg-danger me-1">admin</span> <code>Admin@123</code> &mdash; Full Catalog CRUD + Ratings
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillCreds('kid_demo', 'Viewer@123')">
+            <span class="badge bg-info text-dark me-1">kid_demo</span> <code>Viewer@123</code> &mdash; Age 10 (Tests Age Trigger)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillCreds(u, p) {
+  document.getElementById('username').value = u;
+  document.getElementById('password').value = p;
+}
+</script>
+{% endblock %}

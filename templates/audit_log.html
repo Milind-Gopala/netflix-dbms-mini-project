@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Audit Log | Netflix DBMS{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="mb-0">Database Audit Log</h3>
+    <p class="text-secondary small mb-0">
+      Live <code>AFTER INSERT OR UPDATE OR DELETE</code> trigger snapshots from <code>audit_log</code> (latest 50 events)
+    </p>
+  </div>
+  <form method="get" action="{{ url_for('audit_log') }}" class="d-flex gap-2">
+    <select name="table" class="form-select form-select-sm bg-dark text-light border-secondary">
+      <option value="">All Tables</option>
+      <option value="shows" {% if table_filter == 'shows' %}selected{% endif %}>shows</option>
+      <option value="user_ratings" {% if table_filter == 'user_ratings' %}selected{% endif %}>user_ratings</option>
+    </select>
+    <select name="op" class="form-select form-select-sm bg-dark text-light border-secondary">
+      <option value="">All Operations</option>
+      <option value="INSERT" {% if op_filter == 'INSERT' %}selected{% endif %}>INSERT</option>
+      <option value="UPDATE" {% if op_filter == 'UPDATE' %}selected{% endif %}>UPDATE</option>
+      <option value="DELETE" {% if op_filter == 'DELETE' %}selected{% endif %}>DELETE</option>
+    </select>
+    <button type="submit" class="btn btn-nf btn-sm">Filter</button>
+    <a href="{{ url_for('audit_log') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+  </form>
+</div>
+
+<div class="card card-nf">
+  <div class="table-responsive">
+    <table class="table table-nf table-striped align-top mb-0 small">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Table</th>
+          <th>Op</th>
+          <th>Row Key</th>
+          <th>Changed By</th>
+          <th>Changed At</th>
+          <th style="min-width: 240px;">Old Data (JSONB)</th>
+          <th style="min-width: 240px;">New Data (JSONB)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in logs %}
+        <tr>
+          <td><code>#{{ row.audit_id }}</code></td>
+          <td><code>{{ row.table_name }}</code></td>
+          <td>
+            {% if row.operation == 'INSERT' %}
+              <span class="badge bg-success">INSERT</span>
+            {% elif row.operation == 'UPDATE' %}
+              <span class="badge bg-warning text-dark">UPDATE</span>
+            {% else %}
+              <span class="badge bg-danger">DELETE</span>
+            {% endif %}
+          </td>
+          <td><code>{{ row.row_key }}</code></td>
+          <td>{{ row.changed_by }}</td>
+          <td class="text-secondary">{{ row.changed_at.strftime('%Y-%m-%d %H:%M:%S') if row.changed_at else '' }}</td>
+          <td>
+            {% if row.old_data %}
+              <pre class="json-box">{{ row.old_data | tojson(indent=2) }}</pre>
+            {% else %}
+              <span class="text-secondary">NULL</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if row.new_data %}
+              <pre class="json-box">{{ row.new_data | tojson(indent=2) }}</pre>
+            {% else %}
+              <span class="text-secondary">NULL</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-secondary py-4">No audit events found for the selected filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

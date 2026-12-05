@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Netflix DBMS Portal{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --nf-bg: #141414;
+      --nf-surface: #1e1e1e;
+      --nf-surface-alt: #262626;
+      --nf-border: #333333;
+      --nf-red: #e50914;
+      --nf-red-hover: #f6121d;
+    }
+    body {
+      background-color: var(--nf-bg);
+      color: #f3f3f3;
+      min-height: 100vh;
+    }
+    .navbar-nf {
+      background-color: #0b0b0b;
+      border-bottom: 1px solid var(--nf-border);
+    }
+    .brand-nf {
+      color: var(--nf-red) !important;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .card-nf {
+      background-color: var(--nf-surface);
+      border: 1px solid var(--nf-border);
+    }
+    .btn-nf {
+      background-color: var(--nf-red);
+      border-color: var(--nf-red);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-nf:hover, .btn-nf:focus {
+      background-color: var(--nf-red-hover);
+      border-color: var(--nf-red-hover);
+      color: #fff;
+    }
+    .table-nf {
+      --bs-table-bg: var(--nf-surface);
+      --bs-table-striped-bg: var(--nf-surface-alt);
+      --bs-table-border-color: var(--nf-border);
+    }
+    pre.json-box {
+      background-color: #111;
+      border: 1px solid #2e2e2e;
+      border-radius: 0.375rem;
+      padding: 0.5rem;
+      font-size: 0.75rem;
+      max-height: 180px;
+      overflow: auto;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-nf sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand brand-nf" href="{{ url_for('dashboard') if session.get('user_id') else url_for('login') }}">
+        NETFLIX<span class="text-light fw-light ms-1">DBMS</span>
+      </a>
+      {% if session.get('user_id') %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'dashboard' %}active fw-semibold{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'shows' %}active fw-semibold{% endif %}" href="{{ url_for('shows') }}">Shows &amp; Ratings</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'recommendations' %}active fw-semibold{% endif %}" href="{{ url_for('recommendations') }}">Recommendations</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'audit_log' %}active fw-semibold{% endif %}" href="{{ url_for('audit_log') }}">Audit Log</a>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge bg-secondary-subtle text-light border border-secondary px-2 py-1">
+            {{ session.get('username') }}
+            <span class="text-danger ms-1">{{ session.get('role')|upper }}</span>
+            {% if session.get('age_years') is not none %}
+              &middot; Age {{ session.get('age_years') }}
+            {% endif %}
+          </span>
+          <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container-fluid px-4 py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
